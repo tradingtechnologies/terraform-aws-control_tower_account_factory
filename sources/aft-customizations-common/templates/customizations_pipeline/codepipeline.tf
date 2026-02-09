@@ -109,60 +109,6 @@ resource "aws_codepipeline" "aft_codecommit_customizations_codepipeline" {
   }
 
   ##############################################################
-  # Global-Approval-Step
-  ##############################################################
-  stage {
-    name = "Global-Customizations-Approval"
-    
-    action {
-      name            = "Approval"
-      category        = "Approval"
-      owner           = "AWS"
-      provider        = "Manual"
-      input_artifacts = []
-      version         = "1"
-      run_order       = "1"
-      
-      configuration = length(local.notification_emails) > 0 ? {
-        NotificationArn = aws_sns_topic.aft_approval_notifications[0].arn
-        CustomData      = "Global customizations for account ${var.account_id} require approval before applying."
-      } : {}
-    }
-  }
-
-  ##############################################################
-  # Global-Apply
-  ##############################################################
-  stage {
-    name = "Global-Customizations-Apply"
-    
-    action {
-      name            = "Apply"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source-aft-global-customizations"]
-      version         = "1"
-      run_order       = "1"
-      configuration = {
-        ProjectName = var.aft_global_customizations_terraform_codebuild_name
-        EnvironmentVariables = jsonencode([
-          {
-            name  = "VENDED_ACCOUNT_ID",
-            value = var.account_id,
-            type  = "PLAINTEXT"
-          },
-          {
-            name  = "ACTION",
-            value = "apply",
-            type  = "PLAINTEXT"
-          }
-        ])
-      }
-    }
-  }
-
-  ##############################################################
   # Account-Customizations-Plan
   ##############################################################
   stage {
@@ -195,10 +141,10 @@ resource "aws_codepipeline" "aft_codecommit_customizations_codepipeline" {
   }
 
   ##############################################################
-  # Account-Customizations-Plan-Approval-Step
+  # Customizations-Approval-Step
   ##############################################################
   stage {
-    name = "Account-Customizations-Plan-Approval"
+    name = "Customizations-Approval"
 
     action {
       name            = "Approval"
@@ -208,6 +154,43 @@ resource "aws_codepipeline" "aft_codecommit_customizations_codepipeline" {
       input_artifacts = []
       version         = "1"
       run_order       = "1"
+
+      configuration = length(local.notification_emails) > 0 ? {
+        NotificationArn = aws_sns_topic.aft_approval_notifications[0].arn
+        CustomData      = "Global and account customizations for account ${var.account_id} require approval before applying."
+      } : {}
+    }
+  }
+
+  ##############################################################
+  # Global-Customizations-Apply
+  ##############################################################
+  stage {
+    name = "Global-Customizations-Apply"
+
+    action {
+      name            = "Apply"
+      category        = "Build"
+      owner           = "AWS"
+      provider        = "CodeBuild"
+      input_artifacts = ["source-aft-global-customizations"]
+      version         = "1"
+      run_order       = "1"
+      configuration = {
+        ProjectName = var.aft_global_customizations_terraform_codebuild_name
+        EnvironmentVariables = jsonencode([
+          {
+            name  = "VENDED_ACCOUNT_ID",
+            value = var.account_id,
+            type  = "PLAINTEXT"
+          },
+          {
+            name  = "ACTION",
+            value = "apply",
+            type  = "PLAINTEXT"
+          }
+        ])
+      }
     }
   }
 
@@ -338,60 +321,6 @@ resource "aws_codepipeline" "aft_codeconnections_customizations_codepipeline" {
   }
 
   ##############################################################
-  # Global-Approval-Step
-  ##############################################################
-  stage {
-    name = "Global-Approval-Step"
-    
-    action {
-      name            = "Approval"
-      category        = "Approval"
-      owner           = "AWS"
-      provider        = "Manual"
-      input_artifacts = []
-      version         = "1"
-      run_order       = "1"
-      
-      configuration = length(local.notification_emails) > 0 ? {
-        NotificationArn = aws_sns_topic.aft_approval_notifications[0].arn
-        CustomData      = "Global customizations for account ${var.account_id} require approval before applying."
-      } : {}
-    }
-  }
-
-  ##############################################################
-  # Global-Apply
-  ##############################################################
-  stage {
-    name = "Global-Apply"
-    
-    action {
-      name            = "Apply"
-      category        = "Build"
-      owner           = "AWS"
-      provider        = "CodeBuild"
-      input_artifacts = ["source-aft-global-customizations"]
-      version         = "1"
-      run_order       = "1"
-      configuration = {
-        ProjectName = var.aft_global_customizations_terraform_codebuild_name
-        EnvironmentVariables = jsonencode([
-          {
-            name  = "VENDED_ACCOUNT_ID",
-            value = var.account_id,
-            type  = "PLAINTEXT"
-          },
-          {
-            name  = "ACTION",
-            value = "apply",
-            type  = "PLAINTEXT"
-          }
-        ])
-      }
-    }
-  }
-
-  ##############################################################
   # Specific-Plan
   ##############################################################
   stage {
@@ -424,10 +353,10 @@ resource "aws_codepipeline" "aft_codeconnections_customizations_codepipeline" {
   }
 
   ##############################################################
-  # Specific-Plan-Approval-Step
+  # Approval-Step
   ##############################################################
   stage {
-    name = "Specific-Plan-Approval-Step"
+    name = "Approval-Step"
 
     action {
       name            = "Approval"
@@ -437,6 +366,43 @@ resource "aws_codepipeline" "aft_codeconnections_customizations_codepipeline" {
       input_artifacts = []
       version         = "1"
       run_order       = "1"
+
+      configuration = length(local.notification_emails) > 0 ? {
+        NotificationArn = aws_sns_topic.aft_approval_notifications[0].arn
+        CustomData      = "Global and account customizations for account ${var.account_id} require approval before applying."
+      } : {}
+    }
+  }
+
+  ##############################################################
+  # Global-Apply
+  ##############################################################
+  stage {
+    name = "Global-Apply"
+
+    action {
+      name            = "Apply"
+      category        = "Build"
+      owner           = "AWS"
+      provider        = "CodeBuild"
+      input_artifacts = ["source-aft-global-customizations"]
+      version         = "1"
+      run_order       = "1"
+      configuration = {
+        ProjectName = var.aft_global_customizations_terraform_codebuild_name
+        EnvironmentVariables = jsonencode([
+          {
+            name  = "VENDED_ACCOUNT_ID",
+            value = var.account_id,
+            type  = "PLAINTEXT"
+          },
+          {
+            name  = "ACTION",
+            value = "apply",
+            type  = "PLAINTEXT"
+          }
+        ])
+      }
     }
   }
 
