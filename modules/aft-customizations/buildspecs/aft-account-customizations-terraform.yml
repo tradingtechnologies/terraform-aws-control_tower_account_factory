@@ -82,7 +82,7 @@ phases:
         if [[ ! -z "$CUSTOMIZATION" ]]; then 
           source $DEFAULT_PATH/api-helpers-venv/bin/activate
           export AWS_PROFILE=aft-target
-          $DEFAULT_PATH/$CUSTOMIZATION/api_helpers/pre-api-helpers.sh
+          $DEFAULT_PATH/$CUSTOMIZATION/api_helpers/pre-api-helpers.sh || exit 1
           unset AWS_PROFILE
         fi
 
@@ -140,6 +140,8 @@ phases:
             TF_PROJECT_NAME=$(aws ssm get-parameter --name "/aft/config/terraform/project-name" --query "Parameter.Value" --output text)
             TF_WORKSPACE_NAME=$VENDED_ACCOUNT_ID-aft-account-customizations
             TF_CONFIG_PATH="./temp_configuration_file.tar.gz"
+            TF_HCP_OIDC_ENABLED=$(aws ssm get-parameter --name /aft/config/terraform/oidc-integration | jq --raw-output ".Parameter.Value")
+            TF_HCP_OIDC_AUDIENCE=$(aws ssm get-parameter --name /aft/config/terraform/oidc-aws-audience | jq --raw-output ".Parameter.Value")
 
             cd $DEFAULT_PATH/$CUSTOMIZATION/terraform
             if ls *.jinja >/dev/null 2>&1; then
@@ -156,7 +158,19 @@ phases:
             
             cd $DEFAULT_PATH/$CUSTOMIZATION
             tar -czf temp_configuration_file.tar.gz -C terraform --exclude .git --exclude venv .
-            python3 $DEFAULT_PATH/aws-aft-core-framework/sources/scripts/workspace_manager.py --operation "deploy" --organization_name $TF_ORG_NAME --workspace_name $TF_WORKSPACE_NAME --assume_role_arn $AFT_ADMIN_ROLE_ARN --assume_role_session_name $ROLE_SESSION_NAME --api_endpoint $TF_ENDPOINT --api_token $TF_TOKEN --terraform_version $TF_VERSION --config_file $TF_CONFIG_PATH --project_name "$TF_PROJECT_NAME"
+            python3 $DEFAULT_PATH/aws-aft-core-framework/sources/scripts/workspace_manager.py \
+              --operation "deploy" \
+              --organization_name $TF_ORG_NAME \
+              --workspace_name $TF_WORKSPACE_NAME \
+              --assume_role_arn $AFT_ADMIN_ROLE_ARN \
+              --assume_role_session_name $ROLE_SESSION_NAME \
+              --api_endpoint $TF_ENDPOINT \
+              --api_token $TF_TOKEN \
+              --terraform_version $TF_VERSION \
+              --config_file $TF_CONFIG_PATH \
+              --project_name "$TF_PROJECT_NAME" \
+              --hcp_oidc_enabled "$TF_HCP_OIDC_ENABLED" \
+              --hcp_oidc_audience "$TF_HCP_OIDC_AUDIENCE"
           fi
         fi
   post_build:
@@ -177,5 +191,5 @@ phases:
         if [[ ! -z "$CUSTOMIZATION" ]]; then 
           source $DEFAULT_PATH/api-helpers-venv/bin/activate
           export AWS_PROFILE=aft-target
-          $DEFAULT_PATH/$CUSTOMIZATION/api_helpers/post-api-helpers.sh
+          $DEFAULT_PATH/$CUSTOMIZATION/api_helpers/post-api-helpers.sh || exit 1
         fi
