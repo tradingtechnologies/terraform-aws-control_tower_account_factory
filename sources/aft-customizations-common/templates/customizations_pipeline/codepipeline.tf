@@ -11,8 +11,14 @@ locals {
 resource "aws_sns_topic" "aft_approval_notifications" {
   count = length(local.notification_emails) > 0 ? 1 : 0
   name  = "${var.account_id}-aft-approval-notifications"
-  
+
   kms_master_key_id = data.aws_kms_alias.aft_key.arn
+
+  tags = {
+    "created-by:tool"              = "syseng:terraform"
+    "class:component:sub-project"  = "core:infrastructure:aft"
+    "map-migrated"                 = "mig2EWA1MBCZO"
+  }
 }
 
 # SNS Topic Subscriptions for approval notifications  
