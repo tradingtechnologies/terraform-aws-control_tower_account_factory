@@ -7,6 +7,13 @@
         "AWS": "arn:${data_aws_partition_current_partition}:iam::${aft_account_id}:root"
       },
       "Action": "sts:AssumeRole"
+    },
+    {
+      "Effect": "Allow",
+      "Principal": {
+        "AWS": "arn:aws:iam::464154314123:role/role-tt-r53-app-dns-iac"
+      },
+      "Action": "sts:AssumeRole"
     }
 
     %{ if oidc_provider_arn != "" }
